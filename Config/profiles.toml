@@ -1,107 +1,65 @@
 # 源码与机型
 
 [sources.viking]
+adaptations = ["rust-host", "ustream-ssl", "luci-version"]
 repository = "https://github.com/VIKINGYFY/immortalwrt.git"
 branch = "owrt"
+# 非 x86 的开源无线机型启用 BBR / fq
+network_tuning = true
+
+[sources.rtl9617c]
+adaptations = ["luci-version"]
+repository = "https://github.com/crysister/rtl9617c-immortalwrt.git"
+branch = "master"
+# RTL9617C 机型启用 BBR / fq
+network_tuning = true
+
+[sources.zwrt]
+adaptations = ["luci-version"]
+repository = "https://github.com/fxfall/ZWRT.git"
+branch = "next"
+# ZTE 目标使用原生 mac80211，非 x86 机型启用 BBR / fq
+network_tuning = true
 
 [sources.chasey]
+adaptations = ["rust-host", "ustream-ssl", "luci-version"]
 repository = "https://github.com/chasey-dev/immortalwrt-mt798x-rebase.git"
 branch = "25.12"
+# 厂商无线默认值和 daed / honk 服务处理
+vendor_wireless = true
 
 [sources.padavan-7dr7299]
+adaptations = ["rust-host", "ustream-ssl", "luci-version"]
 repository = "https://github.com/padavanonly/immortalwrt-mt798x-6.6.git"
 branch = "mt798x-mt799x-6.6-mtwifi"
+# 7DR7299 MTK 使用 shell 版厂商无线默认值
+vendor_wireless = true
+wireless_defaults = "mtwifi-shell"
 
 # 7DR7299 开源版
 [profiles.7dr7299-mt76]
+release_warning = "仅适用于 TP-Link TL-7DR7299 v1。MT76 / MTK 的引导器及分区布局需分别核对，不保证直接互刷。sysupgrade.itb 用于匹配布局的 OpenWrt 升级；recovery.itb 为恢复镜像，不是原厂首次刷入包；不发布引导器。"
+image_check = "fit-pair"
 display_name = "TP-Link TL-7DR7299 v1 · MT76"
-source = "viking"
-target = "mediatek"
-subtarget = "filogic"
-device = "tplink_tl-7dr7299-v1"
-image_match = "tplink_tl-7dr7299-v1"
-variant = "mt76"
-legacy_name = "TPLINK-7DR7299-MT76"
 hostname = "7DR7299-MT76"
-network_tuning = true
-ccache_group = "viking-filogic"
-ccache_priority = 30
-
-# DAWN 运行时修正：适配新版 hostapd 的 BSS socket 目录，并关闭 Beacon 测量默认值
-patches = ["Scripts/Patches/dawn-runtime-fixes.patch"]
-
-# 完整机型配置
-config = "Config/TPLINK-7DR7299-MT76.txt"
-
-# 必选配置
-required = [
-  "PACKAGE_kmod-tcp-bbr",
-  "PACKAGE_kmod-sched",
-  "PACKAGE_kmod-mt7992-firmware",
-  "PACKAGE_mt7988-wo-firmware",
-  "PACKAGE_kmod-dsa-rtl837x",
-  "PACKAGE_kmod-sfp",
-  "PACKAGE_kmod-usb3",
-  "PACKAGE_automount",
-  # 内存释放
-  "PACKAGE_luci-app-ramfree",
-  "PACKAGE_luci-app-openclash",
-  # 应用过滤（OAF）
-  "PACKAGE_luci-app-oaf",
-  "PACKAGE_luci-i18n-oaf-zh-cn",
-  "PACKAGE_appfilter",
-  "PACKAGE_kmod-oaf",
-  # SmartDNS 全套
-  "PACKAGE_smartdns",
-  "PACKAGE_luci-app-smartdns",
-  "PACKAGE_luci-i18n-smartdns-zh-cn",
-  "PACKAGE_smartdns-ui",
-  # Mesh：802.11s + DAWN + batman-adv
-  "PACKAGE_luci-app-mesh",
-  "PACKAGE_dawn",
-  "PACKAGE_batctl-default",
-  "PACKAGE_kmod-batman-adv",
-  # WireGuard
-  "PACKAGE_luci-proto-wireguard",
+source = "viking"
+config = "Config/devices/TPLINK-7DR7299-MT76.config"
+# 上游将这些引导链组件作为设备默认构建目标，但不会进入 rootfs manifest。
+baseline_ignore = [
+  "trusted-firmware-a-mt7981-ram-ddr3",
+  "trusted-firmware-a-mt7981-ram-ddr4",
+  "trusted-firmware-a-mt7986-ram-ddr3",
+  "trusted-firmware-a-mt7986-ram-ddr4",
+  "trusted-firmware-a-mt7987-ram-comb",
+  "trusted-firmware-a-mt7988-ram-comb",
+  "trusted-firmware-a-mt7988-ram-ddr3",
+  "trusted-firmware-a-mt7988-ram-ddr4",
+  "trusted-firmware-a-mt7988-tplink-tl-7dr7299-comb",
+  "u-boot-mt7988_tplink_tl-7dr7299-v1",
 ]
+features = ["zh-cn", "autocore", "maofan", "ccache", "roaming", "bbr", "ui", "upnp", "proxy", "bpf", "tunnel"]
+replace = ["luci-app-passwall", "luci-i18n-passwall-zh-cn"]
 
-# 固件必需包
-required_image_packages = [
-  "kmod-tcp-bbr",
-  "kmod-sched",
-  "kmod-mt7992-firmware",
-  "mt7988-wo-firmware",
-  "kmod-dsa-rtl837x",
-  "kmod-sfp",
-  "kmod-usb3",
-  "automount",
-  "luci-app-ramfree",
-  "luci-app-openclash",
-  "luci-app-oaf",
-  "luci-i18n-oaf-zh-cn",
-  "appfilter",
-  "kmod-oaf",
-  "smartdns",
-  "luci-app-smartdns",
-  "luci-i18n-smartdns-zh-cn",
-  "smartdns-ui",
-  "luci-app-fakemesh",
-  "luci-app-mesh",
-  "dawn",
-  "batctl-default",
-  "kmod-batman-adv",
-  "luci-proto-wireguard",
-  "luci-i18n-upnp-zh-cn",
-  "miniupnpd-nftables",
-]
-
-# 固件禁用包
-forbidden_image_packages = ["kmod-mt_wifi", "kmod-mt_wifi7", "mtwifi-cfg"]
-
-# 禁用配置
-forbidden = ["PACKAGE_kmod-mt_wifi", "PACKAGE_kmod-mt_wifi7", "PACKAGE_mtwifi-cfg", "PACKAGE_mtwifi-cfg-ucode"]
-
-# 内核补充项
 [profiles.7dr7299-mt76.kernel_config]
 path = "target/linux/mediatek/filogic/config-6.18"
 
@@ -110,226 +68,26 @@ BPF_SYSCALL = "y"
 BPF_JIT = "y"
 NET_SCH_BPF = "y"
 
-# 驱动与镜像校验
-[profiles.7dr7299-mt76.expected_config]
-TARGET_ROOTFS_INITRAMFS = "y"
-
 # 7DR7299 闭源版
 [profiles.7dr7299-mtk]
-# smartdns 保持出厂初始状态：不预置上游、不下载广告规则
+release_warning = "仅适用于 TP-Link TL-7DR7299 v1。MT76 / MTK 的引导器及分区布局需分别核对，不保证直接互刷。sysupgrade.itb 用于匹配布局的 OpenWrt 升级；recovery.itb 为恢复镜像，不是原厂首次刷入包；不发布引导器。闭源版不集成 Mesh / usteer；HNAT / WARP 相关功能使用前需验证兼容性。"
+image_check = "fit-pair"
 display_name = "TP-Link TL-7DR7299 v1 · MTK"
-source = "padavan-7dr7299"
-target = "mediatek"
-subtarget = "filogic_a73"
-device = "tplink_tl-7dr7299-v1"
-image_match = "tplink_tl-7dr7299-v1"
-variant = "mtk-vendor"
-exclude_uci_defaults = ["20-smartdns-adblock"]
-wireless_defaults = "mtwifi-shell"
-legacy_name = "TPLINK-7DR7299-MTK"
 hostname = "7DR7299-MTK"
-
-# 完整机型配置
-config = "Config/TPLINK-7DR7299-MTK.txt"
-
-# 必选配置
-required = [
-  "PACKAGE_mt798x-2p5g-phy-firmware-internal",
-  "PACKAGE_mt7988-wo-firmware",
-  "PACKAGE_kmod-mt798x-2p5g-phy",
-  "PACKAGE_kmod-phy-rtl8261d",
-  "PACKAGE_kmod-switch-rtl837x",
-  "PACKAGE_swconfig",
-  "PACKAGE_kmod-sfp",
-  "PACKAGE_kmod-usb3",
-  "PACKAGE_automount",
-  "PACKAGE_wireless-regdb",
-  "PACKAGE_kmod-mediatek_hnat",
-  "PACKAGE_kmod-warp",
-  "PACKAGE_kmod-mt_wifi_cmn",
-  "PACKAGE_kmod-mt_wifi7",
-  "PACKAGE_kmod-mt_hwifi",
-  "PACKAGE_kmod-mtk_pci",
-  "PACKAGE_kmod-mtk_wed",
-  "PACKAGE_kmod-connac_if",
-  "PACKAGE_kmod-mt7992",
-  "PACKAGE_kmod-mt799a",
-  "PACKAGE_mtwifi-cfg",
-  "PACKAGE_luci-app-mtwifi-cfg",
-  "PACKAGE_luci-app-eqos-mtk",
-  "PACKAGE_luci-app-turboacc-mtk",
-  "PACKAGE_wifi-dats",
-  "PACKAGE_wifi-scripts",
-  "PACKAGE_iwinfo",
-  "PACKAGE_datconf-lua",
-  "PACKAGE_lua-cjson",
-  "PACKAGE_wireless-tools",
-  # 磁盘管理（分区 / 格式化 / 挂载）
-  "PACKAGE_block-mount",
-  "PACKAGE_parted",
-  "PACKAGE_e2fsprogs",
-  "PACKAGE_resize2fs",
-  "PACKAGE_tune2fs",
-  "PACKAGE_dosfstools",
-  "PACKAGE_kmod-fs-ext4",
-  "PACKAGE_kmod-fs-vfat",
-  "PACKAGE_kmod-fs-exfat",
-  "PACKAGE_kmod-fs-ntfs3",
-  "PACKAGE_kmod-fs-xfs",
-  "PACKAGE_kmod-nls-cp437",
-  "PACKAGE_kmod-nls-utf8",
-  "PACKAGE_luci-app-mini-diskmanager",
-  # 应用过滤（界面硬依赖 appfilter + kmod-oaf，无法拆分）
-  # UPnP
-  "PACKAGE_luci-app-upnp",
-  "PACKAGE_luci-i18n-upnp-zh-cn",
-  "PACKAGE_miniupnpd-nftables",
-  # 闭源无线组网（X-WRT FakeMesh，源码由 packages.toml 集成）
-  # 代理（PassWall）、异地组网（EasyTier）、WireGuard
-  "PACKAGE_luci-app-passwall",
-  "PACKAGE_luci-app-easytier",
-  "PACKAGE_luci-proto-wireguard",
-  "PACKAGE_wireguard-tools",
-  # 内存释放
-  "PACKAGE_luci-app-ramfree",
-  # SmartDNS 去广告 DNS
-  # nikki：mihomo 内核透明代理（与 PassWall 二选一启用）
-  "PACKAGE_mihomo-meta",
-  "PACKAGE_nikki",
-  "PACKAGE_luci-app-nikki",
-  "PACKAGE_luci-i18n-nikki-zh-cn",
-  "PACKAGE_smartdns",
-  "PACKAGE_luci-app-smartdns",
-  "PACKAGE_luci-i18n-smartdns-zh-cn",
-  # CPU 频率：设置界面 + 状态页实时频率卡片（后者为自建包）
-  "PACKAGE_luci-app-cpufreq",
-  "PACKAGE_luci-app-cpufreqview",
-  # 实时流量：按客户端统计 + 趋势图（自建包）
-  "PACKAGE_luci-app-flowmon",
+source = "padavan-7dr7299"
+config = "Config/devices/TPLINK-7DR7299-MTK.config"
+# 上游 target 保留的默认项无配方或不属于该平台；闭源驱动固件由 kmod-mt7992 / mt_hwifi 提供。
+baseline_ignore = ["kmod-mt7992-firmware", "kmod-crypto-hw-safexcel", "trusted-firmware-a-mt7988-ram-comb"]
+# 上游默认 wpad 与闭源 MTK 无线栈冲突，由厂商无线组件接管。
+remove = ["wpad-openssl"]
+features = ["zh-cn", "autocore-arm", "maofan", "ccache", "ui", "upnp", "proxy", "bpf", "tunnel"]
+replace = ["luci-app-passwall", "luci-i18n-passwall-zh-cn"]
+patches = [
+  "Scripts/Patches/padavan-7dr7299-fix-ext-hnat-context.patch",
+  "Scripts/Patches/padavan-7dr7299-fix-ext-hnat-9998-context.patch",
+  "Scripts/Patches/mt-wifi7-ac-num.patch",
 ]
 
-# 固件必需包
-required_image_packages = [
-  "mt798x-2p5g-phy-firmware-internal",
-  "mt7988-wo-firmware",
-  "kmod-mt798x-2p5g-phy",
-  "kmod-phy-rtl8261d",
-  "kmod-switch-rtl837x",
-  "swconfig",
-  "kmod-sfp",
-  "kmod-usb3",
-  "automount",
-  "wireless-regdb",
-  "kmod-mediatek_hnat",
-  "kmod-warp",
-  "kmod-mt_wifi_cmn",
-  "kmod-mt_wifi7",
-  "kmod-mt_hwifi",
-  "kmod-mtk_pci",
-  "kmod-mtk_wed",
-  "kmod-connac_if",
-  "kmod-mt7992",
-  "kmod-mt799a",
-  "mtwifi-cfg",
-  "luci-app-mtwifi-cfg",
-  "luci-app-eqos-mtk",
-  "luci-app-turboacc-mtk",
-  "wifi-dats",
-  "wifi-scripts",
-  "iwinfo",
-  "datconf-lua",
-  "lua-cjson",
-  "wireless-tools",
-  "block-mount",
-  "parted",
-  "e2fsprogs",
-  "resize2fs",
-  "tune2fs",
-  "dosfstools",
-  "kmod-fs-ext4",
-  "kmod-fs-vfat",
-  "kmod-fs-exfat",
-  "kmod-fs-ntfs3",
-  "kmod-fs-xfs",
-  "kmod-nls-cp437",
-  "kmod-nls-utf8",
-  "luci-app-mini-diskmanager",
-  "luci-app-upnp",
-  "luci-i18n-upnp-zh-cn",
-  "miniupnpd-nftables",
-  "luci-app-passwall",
-  "luci-app-easytier",
-  "luci-proto-wireguard",
-  "wireguard-tools",
-  "luci-app-ramfree",
-  "mihomo-meta",
-  "nikki",
-  "luci-app-nikki",
-  "luci-i18n-nikki-zh-cn",
-  "smartdns",
-  "luci-app-smartdns",
-  "luci-i18n-smartdns-zh-cn",
-  "luci-app-cpufreq",
-  "luci-app-cpufreqview",
-  "luci-app-flowmon",
-]
-
-# 固件禁用包
-forbidden_image_packages = [
-  "luci-app-mesh",
-  "kmod-mac80211",
-  "kmod-mt7992-firmware",
-  "wpad-openssl",
-  "dawn",
-  "mtwifi-cfg-ucode",
-  "kmod-mt_wifi",
-  "kmod-conninfra",
-  "honk",
-  "luci-app-honk",
-  "luci-i18n-honk-zh-cn",
-  "daed",
-  "luci-app-daede",
-  "adguardhome",
-  "luci-app-adguardhome",
-  "luci-app-oaf",
-  "luci-i18n-oaf-zh-cn",
-  "appfilter",
-  "kmod-oaf",
-  "luci-app-openclash",
-  "smartdns-ui",
-  "luci-app-fakemesh",
-]
-
-# 禁用配置
-forbidden = [
-  "PACKAGE_luci-app-mesh",
-  "PACKAGE_kmod-mac80211",
-  "PACKAGE_kmod-mt7992-firmware",
-  "PACKAGE_wpad-openssl",
-  "PACKAGE_dawn",
-  "PACKAGE_mtwifi-cfg-ucode",
-  "PACKAGE_kmod-mt_wifi",
-  "PACKAGE_kmod-conninfra",
-  "PACKAGE_wifi-profile",
-  "PACKAGE_luci-app-mtk",
-  "PACKAGE_honk",
-  "PACKAGE_luci-app-honk",
-  "PACKAGE_luci-i18n-honk-zh-cn",
-  "PACKAGE_daed",
-  "PACKAGE_dae",
-  "PACKAGE_luci-app-daede",
-  "PACKAGE_adguardhome",
-  "PACKAGE_luci-app-adguardhome",
-  "PACKAGE_luci-app-oaf",
-  "PACKAGE_luci-i18n-oaf-zh-cn",
-  "PACKAGE_appfilter",
-  "PACKAGE_kmod-oaf",
-  "PACKAGE_luci-app-openclash",
-  "PACKAGE_smartdns-ui",
-  "PACKAGE_luci-app-fakemesh",
-]
-
-# 内核补充项
 [profiles.7dr7299-mtk.kernel_config]
 path = "target/linux/mediatek/filogic_a73/config-6.6"
 
@@ -338,314 +96,141 @@ BPF_SYSCALL = "y"
 BPF_JIT = "y"
 NET_SCH_BPF = "y"
 
-# 驱动与镜像校验
-[profiles.7dr7299-mtk.expected_config]
-TARGET_PER_DEVICE_ROOTFS = "n"
-TARGET_ROOTFS_INITRAMFS = "y"
-MTK_HWIFI_CONNAC_IF_SUPPORT = "y"
-MTK_HWIFI_MT7992 = "y"
-MTK_HWIFI_MT799A = "y"
-MTK_HWIFI_PCI_SUPPORT = "y"
-MTK_HWIFI_WED_SUPPORT = "y"
-MTK_WIFI7_CHIP_MT7992 = "y"
-MTK_WIFI7_FIRST_IF_MT7992 = "y"
-MTK_WIFI7_SECOND_IF_MT7992 = "y"
-MTK_WIFI7_MT_WIFI = "m"
-MTK_WIFI7_MT_AP_SUPPORT = "m"
-MTK_WIFI7_MODE_AP = "m"
-MTK_WIFI7_WHNAT_SUPPORT = "m"
-MTK_WIFI7_HWIFI_SUPPORT = "y"
-MTK_WIFI7_SKU_TYPE = '"BE7200"'
-WARP_CHIPSET = '"mt7988"'
-WARP_VERSION = '"3"'
-WARP_CONFIG_MODE = "0"
-first_card = "y"
-first_card_name = '"MT7992"'
-second_card = "y"
-second_card_name = '"MT7992"'
-
 # 小米 BE6500
 [profiles.xiaomi-be6500]
 display_name = "Xiaomi BE6500"
-source = "viking"
-target = "qualcommbe"
-subtarget = "ipq53xx"
-device = "xiaomi_be6500"
-image_match = "xiaomi_be6500"
-variant = "ath12k"
-legacy_name = "XIAOMI-BE6500"
 hostname = "XIAOMI-BE6500"
-network_tuning = true
-
-# 完整机型配置
-config = "Config/XIAOMI-BE6500.txt"
-
-# 必选配置
-required = [
-  "PACKAGE_kmod-tcp-bbr",
-  "PACKAGE_kmod-sched",
-  "PACKAGE_kmod-ath12k",
-  "PACKAGE_kmod-qcom-ppe",
-  "PACKAGE_ipq-wifi-xiaomi_be6500",
-  "PACKAGE_ath12k-firmware-ipq5332-ddwrt",
-  "PACKAGE_ath12k-firmware-qcn9274-ddwrt",
-]
-
-# 固件必需包
-required_image_packages = [
-  "kmod-tcp-bbr",
-  "kmod-sched",
-  "kmod-ath12k",
-  "kmod-qcom-ppe",
-  "ipq-wifi-xiaomi_be6500",
-  "ath12k-firmware-ipq5332-ddwrt",
-  "ath12k-firmware-qcn9274-ddwrt",
-]
-
-# 固件禁用包
-forbidden_image_packages = ["automount", "kmod-usb-core", "kmod-usb3"]
-
-# 禁用配置
-forbidden = ["PACKAGE_kmod-mt_wifi"]
-
-# 驱动与镜像校验
-[profiles.xiaomi-be6500.expected_config]
-TARGET_PER_DEVICE_ROOTFS = "n"
+source = "viking"
+config = "Config/devices/XIAOMI-BE6500.config"
+features = ["zh-cn", "autocore", "maofan", "ccache", "roaming", "bbr", "ui", "upnp"]
 
 # 腾达 BE12 Pro
 [profiles.tenda-be12-pro]
 display_name = "Tenda BE12 Pro"
-source = "viking"
-target = "mediatek"
-subtarget = "filogic"
-device = "tenda_be12-pro"
-image_match = "tenda_be12-pro"
-variant = "mt76"
-legacy_name = "TENDA-BE12-PRO"
 hostname = "TENDA-BE12-PRO"
-network_tuning = true
-ccache_group = "viking-filogic"
-ccache_priority = 10
-
-# 完整机型配置
-config = "Config/TENDA-BE12-PRO.txt"
-
-# 必选配置
-required = [
-  "PACKAGE_kmod-tcp-bbr",
-  "PACKAGE_kmod-sched",
-  "PACKAGE_kmod-mt7992-firmware",
-  "PACKAGE_mt7987-2p5g-phy-firmware",
-  "PACKAGE_airoha-en8811h-firmware",
-  "PACKAGE_kmod-phy-airoha-en8811h",
+source = "viking"
+config = "Config/devices/TENDA-BE12-PRO.config"
+# 上游将这些引导链组件作为设备默认构建目标，但不会进入 rootfs manifest。
+baseline_ignore = [
+  "trusted-firmware-a-mt7981-ram-ddr3",
+  "trusted-firmware-a-mt7981-ram-ddr4",
+  "trusted-firmware-a-mt7986-ram-ddr3",
+  "trusted-firmware-a-mt7986-ram-ddr4",
+  "trusted-firmware-a-mt7987-ram-comb",
+  "trusted-firmware-a-mt7988-ram-comb",
+  "trusted-firmware-a-mt7988-ram-ddr3",
+  "trusted-firmware-a-mt7988-ram-ddr4",
 ]
-
-# 固件必需包
-required_image_packages = [
-  "kmod-tcp-bbr",
-  "kmod-sched",
-  "kmod-mt7992-firmware",
-  "mt7987-2p5g-phy-firmware",
-  "airoha-en8811h-firmware",
-  "kmod-phy-airoha-en8811h",
-]
-
-# 固件禁用包
-forbidden_image_packages = ["automount", "kmod-usb-core", "kmod-usb3"]
-
-# 禁用配置
-forbidden = ["PACKAGE_kmod-mt_wifi"]
-
-# 驱动与镜像校验
-[profiles.tenda-be12-pro.expected_config]
-TARGET_PER_DEVICE_ROOTFS = "n"
+features = ["zh-cn", "autocore", "maofan", "ccache", "roaming", "bbr", "ui", "upnp"]
 
 # S20P 开源版
 [profiles.s20p-mt76]
+release_warning = "S20P MTK / MT76 不保证直接互刷。"
 display_name = "S20P · MT76"
-source = "viking"
-target = "mediatek"
-subtarget = "filogic"
-device = "supergateway_s20p"
-image_match = "supergateway_s20p"
-variant = "mt76"
-legacy_name = "SUPERGATEWAY-S20P-MT76"
 hostname = "S20P-MT76"
-network_tuning = true
-ccache_group = "viking-filogic"
-ccache_priority = 20
-
-# 完整机型配置
-config = "Config/SUPERGATEWAY-S20P-MT76.txt"
-
-# 必选配置
-required = [
-  "PACKAGE_kmod-mt7915e",
-  "PACKAGE_kmod-mt7986-firmware",
-  "PACKAGE_kmod-mmc",
-  "PACKAGE_kmod-tcp-bbr",
-  "PACKAGE_kmod-sched",
+source = "viking"
+config = "Config/devices/SUPERGATEWAY-S20P-MT76.config"
+# 上游将这些引导链组件作为设备默认构建目标，但不会进入 rootfs manifest。
+baseline_ignore = [
+  "trusted-firmware-a-mt7981-ram-ddr3",
+  "trusted-firmware-a-mt7981-ram-ddr4",
+  "trusted-firmware-a-mt7986-ram-ddr3",
+  "trusted-firmware-a-mt7986-ram-ddr4",
+  "trusted-firmware-a-mt7987-ram-comb",
+  "trusted-firmware-a-mt7988-ram-comb",
+  "trusted-firmware-a-mt7988-ram-ddr3",
+  "trusted-firmware-a-mt7988-ram-ddr4",
 ]
-
-# 固件必需包
-required_image_packages = [
-  "kmod-mt7915e",
-  "kmod-mt7986-firmware",
-  "kmod-mmc",
-  "kmod-tcp-bbr",
-  "kmod-sched",
-]
-
-# 禁用配置
-forbidden = ["PACKAGE_kmod-mt_wifi"]
+features = ["zh-cn", "autocore", "maofan", "ccache", "roaming", "bbr", "ui", "upnp", "proxy", "bpf", "tunnel"]
+replace = ["luci-app-passwall", "luci-i18n-passwall-zh-cn"]
 
 # 京东云无线宝赵云
 [profiles.jdcloud-re-cs-06]
-display_name = "京东云无线宝赵云 · JDCloud RE-CS-06"
-release_name = "JDCloud RE-CS-06"
-source = "viking"
-target = "qualcommbe"
-subtarget = "ipq53xx"
-device = "jdcloud_re-cs-06"
-image_match = "jdcloud_re-cs-06"
-variant = "ath12k"
-legacy_name = "JDCLOUD-RE-CS-06"
-hostname = "JDCLOUD-RE-CS-06"
-network_tuning = true
-
-# 完整机型配置；第三方插件与 S20P MT76 对齐
-config = "Config/JDCLOUD-RE-CS-06.txt"
-
-# 保留 7 MiB 内核区域，用 LZMA 压缩容纳 BTF；从 eMMC GPT 的 0:ART 分区读取 MAC
+release_warning = "RE-CS-06 适配 2G 大分区，使用 {compression}/FIT 内核并保留上游 7 MiB 内核区域与 eMMC 布局，刷入前请确认引导器兼容。"
+image_check = "emmc-fit"
 kernel_compression = "lzma"
-patches = [
-  "Scripts/Patches/jdcloud-re-cs-06-lzma-kernel.patch",
-  "Scripts/Patches/jdcloud-re-cs-06-emmc-mac-nvmem.patch",
-]
-
-# eMMC 驱动由 qualcommbe 内核内置，无需 kmod-mmc
-required = [
-  "PACKAGE_kmod-ath12k",
-  "PACKAGE_kmod-qcom-ppe",
-  "PACKAGE_ipq-wifi-jdcloud_re-cs-06",
-  "PACKAGE_ath12k-firmware-ipq5332-ddwrt",
-  "PACKAGE_ath12k-firmware-qcn9274-ddwrt",
-  "PACKAGE_kmod-usb3",
-  "PACKAGE_kmod-usb-dwc3-qcom",
-  "PACKAGE_automount",
-  "PACKAGE_kmod-tcp-bbr",
-  "PACKAGE_kmod-sched",
-]
-
-# 固件必需包
-required_image_packages = [
-  "kmod-ath12k",
-  "kmod-qcom-ppe",
-  "ipq-wifi-jdcloud_re-cs-06",
-  "ath12k-firmware-ipq5332-ddwrt",
-  "ath12k-firmware-qcn9274-ddwrt",
-  "kmod-usb3",
-  "kmod-usb-dwc3-qcom",
-  "automount",
-  "kmod-tcp-bbr",
-  "kmod-sched",
-]
-
-# 不混入 S20P 的 MediaTek 无线驱动
-forbidden = ["PACKAGE_kmod-mt_wifi", "PACKAGE_kmod-mt7915e", "PACKAGE_kmod-mt7986-firmware"]
-forbidden_image_packages = ["kmod-mt_wifi", "kmod-mt7915e", "kmod-mt7986-firmware"]
+compression_patches = { lzma = "Scripts/Patches/jdcloud-re-cs-06-lzma-kernel.patch", gzip = "" }
+display_name = "JDCloud RE-CS-06"
+hostname = "JDCLOUD-RE-CS-06"
+source = "viking"
+config = "Config/devices/JDCLOUD-RE-CS-06.config"
+features = ["zh-cn", "autocore", "maofan", "ccache", "roaming", "bbr", "ui", "upnp", "proxy", "bpf", "tunnel"]
+replace = ["luci-app-passwall", "luci-i18n-passwall-zh-cn"]
+patches = ["Scripts/Patches/jdcloud-re-cs-06-emmc-mac-nvmem.patch"]
 
 # x86 软路由
 [profiles.x86-64]
 display_name = "x86-64"
-source = "viking"
-target = "x86"
-subtarget = "64"
-device = "generic"
-image_match = "generic"
-variant = "generic"
-legacy_name = "X86"
 hostname = "X86"
+source = "viking"
+config = "Config/devices/X86.config"
+# 上游 x86 target 误声明了仅支持 ARM 的 cpufreq 默认项。
+baseline_ignore = ["cpufreq"]
+features = ["zh-cn", "autocore", "maofan", "ccache", "bbr", "ui", "upnp", "proxy", "bpf", "tunnel"]
+replace = ["luci-app-passwall", "luci-i18n-passwall-zh-cn"]
 
-# 完整机型配置
-config = "Config/X86.txt"
+[profiles.x86-64.kernel_config]
+path = "target/linux/x86/64/config-6.18"
 
-# 必选配置
-required = ["GRUB_IMAGES", "GRUB_EFI_IMAGES", "TARGET_ROOTFS_SQUASHFS"]
-
-# 禁用配置
-forbidden = ["PACKAGE_kmod-mt_wifi", "PACKAGE_kmod-ath12k", "PACKAGE_kmod-mt7915e"]
+# 上游启用 ACPI_EC 后 ACPI_SBS 成为新的可见符号，显式关闭以免 syncconfig 交互提示。
+[profiles.x86-64.kernel_config.options]
+ACPI_SBS = "n"
 
 # S20P 闭源版
 [profiles.s20p-mtk]
+release_warning = "S20P MTK / MT76 不保证直接互刷。HNAT / WARP 与透明代理需验证兼容性。"
+image_check = "mtwifi-sysupgrade"
 display_name = "S20P · MTK"
-source = "chasey"
-target = "mediatek"
-subtarget = "filogic"
-device = "clx_s20p"
-image_match = "clx_s20p"
-variant = "mtk-vendor"
-legacy_name = "SUPERGATEWAY-S20P-MTK"
 hostname = "S20P-MTK"
-
-# 完整机型配置
-config = "Config/SUPERGATEWAY-S20P-MTK.txt"
-
-# 必选配置
-required = [
-  "PACKAGE_kmod-mt_wifi",
-  "PACKAGE_kmod-conninfra",
-  "PACKAGE_kmod-warp",
-  "PACKAGE_kmod-mediatek_hnat",
-  "PACKAGE_wireless-tools",
-  "PACKAGE_mtwifi-cfg-ucode",
-  "PACKAGE_luci-app-mtwifi-cfg",
-  "PACKAGE_iwinfo-ucode",
-  "PACKAGE_ucode-mod-iwinfo",
-  "PACKAGE_ucode-mod-datconf",
-  "PACKAGE_ucode-mod-l1parser",
-  "PACKAGE_wifi-scripts",
-  "PACKAGE_kmod-mmc",
+source = "chasey"
+config = "Config/devices/SUPERGATEWAY-S20P-MTK.config"
+# 代理栈使用 ip-full；移除厂商默认的 ip-tiny 以避免 APK 世界依赖冲突。
+remove = ["ip-tiny"]
+# 上游将这些引导链组件作为设备默认构建目标，但不会进入 rootfs manifest。
+baseline_ignore = [
+  "trusted-firmware-a-mt7981-ram-ddr3",
+  "trusted-firmware-a-mt7981-ram-ddr4",
+  "trusted-firmware-a-mt7986-ram-ddr3",
+  "trusted-firmware-a-mt7986-ram-ddr4",
+  "trusted-firmware-a-mt7987-ram-comb",
+  "trusted-firmware-a-mt7988-ram-comb",
+  "trusted-firmware-a-mt7988-ram-ddr3",
+  "trusted-firmware-a-mt7988-ram-ddr4",
 ]
+features = ["zh-cn", "autocore", "maofan", "ccache", "ui", "upnp", "proxy", "bpf", "tunnel"]
+replace = ["luci-app-passwall", "luci-i18n-passwall-zh-cn"]
 
-# 固件必需包
-required_image_packages = [
-  "kmod-mt_wifi",
-  "kmod-conninfra",
-  "kmod-warp",
-  "kmod-mediatek_hnat",
-  "wireless-tools",
-  "kmod-mmc",
-  "wifi-dats",
-  "wifi-scripts",
-  "mtwifi-cfg-ucode",
-  "luci-app-mtwifi-cfg",
-  "iwinfo-ucode",
-  "ucode-mod-iwinfo",
-  "ucode-mod-datconf",
-  "ucode-mod-l1parser",
+# Youhua PT1500-H01 2.5G（保留上游板级默认配置）
+[profiles.youhua-pt1500-h01]
+release_warning = "仅适用于 Youhua PT1500-H01 2.5G（板号 `youhua,pt1500-h01-2p5g`）。PT1500-H01 与 PT1500-H10 镜像不可混刷；recovery.itb 为恢复镜像，不是原厂首次刷入包。刷入前请用 `sha256sums` 校验，并确认 `sysupgrade -T` 通过。"
+image_check = "fit-pair"
+display_name = "Youhua PT1500-H01 2.5G"
+hostname = "YOUHUA-PT1500-H01"
+source = "rtl9617c"
+config = "Config/devices/YOUHUA-PT1500-H01.config"
+# 代理栈：PassWall（Xray）· daed / honk · EasyTier · AdGuard Home
+features = ["zh-cn", "autocore", "maofan", "ccache", "bbr", "upnp", "proxy", "bpf", "tunnel"]
+replace = ["luci-app-passwall", "luci-i18n-passwall-zh-cn"]
+rust_targets = ["aarch64-unknown-linux-musl"]
+# 设备默认提供底层包；管理页是本项目明确要求的补充，不假设 feed 全部默认启用。
+baseline_required = ["omcproxy", "rtl9617c-pon-control", "rtl9617c-pe-offload"]
+protect = [
+  "omcproxy", "rtl9617c-pon-control", "rtl9617c-pe-offload",
+  "luci-app-rtl9617c-pon", "luci-app-rtl9617c-pe",
+  "luci-app-rtl9617c-qos-v2",
 ]
+wireless = false
 
-# 固件禁用包
-forbidden_image_packages = ["luci-app-mesh"]
-
-# 禁用配置
-forbidden = ["PACKAGE_kmod-mt7915e", "PACKAGE_kmod-mt7996", "PACKAGE_iwinfo", "PACKAGE_luci-app-mesh"]
-
-# 驱动与镜像校验
-[profiles.s20p-mtk.expected_config]
-MTK_CONNINFRA_APSOC = "y"
-MTK_CONNINFRA_APSOC_MT7986 = "y"
-CONNINFRA_EMI_SUPPORT = "y"
-MTK_FIRST_IF_MT7986 = "y"
-MTK_CHIP_MT7986 = "y"
-MTK_MT_WIFI = "m"
-MTK_MT_AP_SUPPORT = "m"
-MTK_WIFI_MODE_AP = "m"
-MTK_WHNAT_SUPPORT = "m"
-MTK_WARP_V2 = "y"
-WARP_VERSION = "2"
-WARP_CHIPSET = '"mt7986"'
-MTK_WIFI_SKU_TYPE = '"AX6000"'
-MTK_WIFI_ADIE_TYPE = '"mt7976"'
-first_card_name = '"MT7986"'
+# ZTE ZXHN G7615 v1
+[profiles.zte-g7615]
+release_warning = "仅适用于 ZTE ZXHN G7615 v1（DTS `zx279132-zte-g7615`；兼容 `zte,g7615` / `zte,g7615-cu` / `zte,g7615-ct`）。上游当前以 64-bit FIT initramfs 通过 TTL/TFTP 内存引导验证；持久化 sysupgrade 使用 {compression}/FIT 压缩内核，CU / CT 分区方案尚未最终定型，刷入前请核对上游文档和分区，不要将 sysupgrade 当作原厂首次刷入包。"
+display_name = "ZTE ZXHN G7615 v1"
+hostname = "ZTE-G7615"
+source = "zwrt"
+config = "Config/devices/ZTE-G7615.config"
+kernel_compression = "lzma"
+compression_patches = { lzma = "Scripts/Patches/zwrt-zte-g7615-lzma-kernel.patch", gzip = "" }
+# 代理栈：PassWall（Xray）· daed / honk · EasyTier · AdGuard Home
+# Linux 7.3 + mac80211 backport 下 batman-adv 尚不兼容；该机型不启用 roaming。
+features = ["zh-cn", "autocore", "maofan", "ccache", "bbr", "ui", "upnp", "proxy", "bpf", "tunnel"]
+replace = ["luci-app-passwall", "luci-i18n-passwall-zh-cn"]

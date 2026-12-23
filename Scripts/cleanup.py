@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Conservative retention for this project's releases and build caches only."""
+"""Conservative retention for this project's releases, caches and workflow runs."""
 import argparse
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -9,9 +9,11 @@ import re
 import subprocess
 
 if __package__:
-    from .build import ROOT, ccache_group, read_toml
+    from .builder.cache import ccache_group
+    from .builder.common import ROOT, read_toml
 else:
-    from build import ROOT, ccache_group, read_toml
+    from builder.cache import ccache_group
+    from builder.common import ROOT, read_toml
 
 
 def timestamp(value):
@@ -20,10 +22,11 @@ def timestamp(value):
 
 def settings():
     values = read_toml(ROOT / 'Config/build-settings.toml')
-    for key in ('releases_keep_per_profile', 'cache_keep_generations'):
+    for key in ('releases_keep_per_profile', 'cache_keep_generations',
+                'workflow_runs_keep_per_workflow'):
         if type(values[key]) is not int or values[key] < 1:
             raise ValueError('Retention must be a positive integer: ' + key)
-    for key in ('release_recovery_days', 'cache_min_age_days'):
+    for key in ('release_recovery_days', 'cache_min_age_days', 'workflow_runs_min_age_days'):
         if type(values[key]) is not int or values[key] < 0:
             raise ValueError('Retention must be a non-negative integer: ' + key)
     return values
@@ -49,9 +52,10 @@ def release_candidates(releases, profiles, values, now):
 
 def cache_candidates(caches, profiles, values, now):
     groups = defaultdict(list)
-    profile_groups = {name: ccache_group(name, profiles[name] if isinstance(profiles, dict) else {})
-                      for name in profiles}
-    compiler_groups = set(profile_groups.values())
+    profile_groups = {name: ccache_group(name, profiles[name]) for name in profiles}
+    # Fold pre-migration names into the groups derived from source and platform.
+    legacy_groups = {'viking-filogic': 'viking-mediatek-filogic'}
+    compiler_groups = set(profile_groups.values()) | set(profiles) | set(legacy_groups)
     installed = re.compile(r'^(toolchain|hostpkg)-v2-Linux-ubuntu24-([a-z0-9-]+)-[0-9a-f]{24}$')
     for cache in caches:
         if cache.get('size_in_bytes', 1) <= 0:
@@ -60,13 +64,14 @@ def cache_candidates(caches, profiles, values, now):
                        if re.fullmatch(r'ccache-v2-Linux-ubuntu24-' + re.escape(group) + r'-[0-9]+-[0-9]+',
                                        cache['key'])), None)
         if shared:
+            shared = legacy_groups.get(shared, shared)
             groups[(shared, 'ccache-v2', cache['ref'])].append(cache)
             continue
         match = installed.fullmatch(cache['key'])
         if match:
             kind, owner = match.groups()
             if kind == 'toolchain':
-                owner = profile_groups.get(owner, owner if owner in compiler_groups else None)
+                owner = profile_groups.get(owner, legacy_groups.get(owner, owner if owner in compiler_groups else None))
             elif owner not in profiles:
                 owner = None
             if owner:
@@ -90,6 +95,21 @@ def cache_candidates(caches, profiles, values, now):
         result.extend(c for c in items[values['cache_keep_generations']:]
                       if values['cache_min_age_days'] == 0
                       or (timestamp(c['created_at']) < cutoff and timestamp(c['last_accessed_at']) < cutoff))
+    return result
+
+
+def workflow_run_candidates(runs, values, now):
+    groups = defaultdict(list)
+    for workflow_run in runs:
+        if workflow_run.get('status') == 'completed':
+            groups[workflow_run['workflow_id']].append(workflow_run)
+    cutoff = now - timedelta(days=values['workflow_runs_min_age_days'])
+    result = []
+    for items in groups.values():
+        items.sort(key=lambda r: (timestamp(r['created_at']), r['id']), reverse=True)
+        result.extend(r for r in items[values['workflow_runs_keep_per_workflow']:]
+                      if values['workflow_runs_min_age_days'] == 0
+                      or timestamp(r['created_at']) < cutoff)
     return result
 
 
@@ -124,6 +144,8 @@ def main():
     now = datetime.now(timezone.utc)
     releases = [r for page in api(base + '/releases?per_page=100', True) for r in page]
     caches = [c for page in api(base + '/actions/caches?per_page=100', True) for c in page['actions_caches']]
+    workflow_runs = [r for page in api(base + '/actions/runs?per_page=100', True)
+                     for r in page['workflow_runs']]
     for release in release_candidates(releases, profiles, values, now):
         print('Delete release and its exact tag: ' + release['tag_name'])
         if args.apply:
@@ -132,6 +154,11 @@ def main():
         print('Delete cache: ' + str(cache['id']) + ' ' + cache['key'])
         if args.apply:
             subprocess.run(['gh', 'api', '--method', 'DELETE', base + '/actions/caches/' + str(cache['id'])], check=True)
+    for workflow_run in workflow_run_candidates(workflow_runs, values, now):
+        print('Delete workflow run: ' + str(workflow_run['id']) + ' ' + workflow_run['path'])
+        if args.apply:
+            subprocess.run(['gh', 'api', '--method', 'DELETE',
+                            base + '/actions/runs/' + str(workflow_run['id'])], check=True)
     if not args.apply:
         print('Dry run: nothing deleted')
 

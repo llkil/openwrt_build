@@ -1,118 +1,84 @@
-# 插件源码；all 表示全部机型
+# 插件候选源；由功能组或机型显式引用。仅在上游缺少同名配方时添加。
 
 # 界面主题
-[luci-theme-shadcn]
-repository = "https://github.com/eamonxg/luci-theme-shadcn.git"
+[maofan]
+repository = "https://github.com/huladabang/luci-theme-maofan.git"
 branch = "main"
-profiles = ["all"]
+feature = "maofan"
 mode = "whole"
+directories = ["packages/luci-theme-maofan", "packages/luci-app-maofan", "packages/maofan-data", "packages/maofan-stun"]
 
 # 扩展软件包
 [viking]
+directories = ["axonhub", "gecoosac", "luci-app-axonhub", "luci-app-diskmanager", "luci-app-gecoosac", "luci-app-homeproxy", "luci-app-upnp", "luci-app-wolultra", "miniupnpd", "sing-box"]
 repository = "https://github.com/VIKINGYFY/packages.git"
 branch = "main"
-profiles = ["all"]
+feature = "ui"
+mode = "whole"
+
+# 仅 7DR7299 MTK 使用支持 APK / IPK 构建的 AdGuard Home LuCI 界面
+[luci-app-adguardhome]
+recipe = "luci-app-adguardhome-tk"
+repository = "https://github.com/w9315273/luci-app-adguardhome.git"
+branch = "main"
+profiles = ["7dr7299-mtk"]
 mode = "whole"
 
 # 代理界面
 [passwall]
 repository = "https://github.com/Openwrt-Passwall/openwrt-passwall.git"
 branch = "main"
-profiles = ["s20p-mt76", "jdcloud-re-cs-06", "s20p-mtk", "x86-64", "7dr7299-mt76", "7dr7299-mtk"]
+feature = "tunnel"
 mode = "nested"
 directories = ["luci-app-passwall"]
 
 # 透明代理
 [daed]
+outputs = { v2ray-geodata = ["v2ray-geoip", "v2ray-geosite"] }
+requires = { daed = ["dae"] }
 repository = "https://github.com/kenzok8/small.git"
 branch = "master"
-profiles = ["s20p-mt76", "jdcloud-re-cs-06", "s20p-mtk", "x86-64", "7dr7299-mt76"]
+feature = "proxy"
 mode = "nested"
 directories = ["dae", "daed", "luci-app-daede", "v2ray-geodata"]
 
+# daed 配方需要同级的 ci/patches/dae-core；该目录由 daed 源码仓库维护
+[daed-ci]
+repository = "https://github.com/kenzok8/openwrt-daede.git"
+branch = "main"
+feature = "proxy"
+mode = "resources"
+directories = ["ci"]
+
+# 旧版源码的独立代理编译器；固定兼容快照，不随插件分支更新
+[golang-daed]
+repository = "https://github.com/immortalwrt/packages.git"
+commit = "25ad600a90980bed1ee76a212f9a5e42b499bb62"
+profiles = ["7dr7299-mtk", "s20p-mtk"]
+mode = "golang-toolchain"
+version = "1.27"
+
 # 异地组网
 [easytier]
+directories = ["easytier", "luci-app-easytier", "easytier-noweb"]
 repository = "https://github.com/EasyTier/luci-app-easytier.git"
 branch = "main"
-profiles = ["s20p-mt76", "jdcloud-re-cs-06", "s20p-mtk", "x86-64", "7dr7299-mt76", "7dr7299-mtk"]
+feature = "tunnel"
 mode = "whole"
-
-# 无线组网
-[mesh]
-repository = "https://github.com/xxosdev/luci-app-mesh.git"
-branch = "main"
-profiles = ["xiaomi-be6500", "tenda-be12-pro", "s20p-mt76", "jdcloud-re-cs-06", "7dr7299-mt76"]
-mode = "mesh"
-
-# OpenClash（Lua CBI 界面，需 luci-compat；与 PassWall 二选一启用）
-# Makefile 会按 fw4 自动选 kmod-nft-tproxy / dnsmasq-full-nftset / kmod-inet-diag
-[openclash]
-repository = "https://github.com/vernesong/OpenClash.git"
-commit = "e553e82e01c697aefbe1555261a503f425e00ccd"
-profiles = ["7dr7299-mt76"]
-mode = "nested"
-directories = ["luci-app-openclash"]
-
-# nikki：mihomo 内核的透明代理（LuCI 界面 + 主程序 + 内核）
-# 内核 mihomo-meta 由 Go 现场编译（PKG_BUILD_DEPENDS:=golang/host），耗时较长属正常
-[nikki]
-repository = "https://github.com/nikkinikki-org/OpenWrt-nikki.git"
-commit = "78e1a751d55ed0762811f054ee699049473da7b8"
-profiles = ["7dr7299-mtk"]
-mode = "nested"
-directories = ["luci-app-nikki", "nikki", "mihomo-meta"]
-
-# 内存释放（LuCI 页面 + drop_caches）
-[ramfree]
-repository = "https://github.com/sbwml/luci-app-ramfree.git"
-commit = "54dc42ded2e19f2f191b3ee54ac952f9d4acc8f4"
-profiles = ["7dr7299-mtk", "7dr7299-mt76"]
-mode = "whole"
-
-# 闭源无线组网：X-WRT FakeMesh（AP+STA 中继式组网，不依赖 mac80211/802.11s，
-# 适用于厂商私有 wifi 栈；7dr7299-mtk 因此也能做无线 mesh）
-[fakemesh]
-repository = "https://github.com/x-wrt/com.x-wrt.git"
-commit = "3d7a49e1c37162dcf7d660d9385c049adb5f050a"
-profiles = ["tenda-be12-pro", "jdcloud-re-cs-06"]
-mode = "fakemesh"
 
 # 代理核心
 [honk]
-repository = "https://github.com/189160/luci-app-honk.git"
-commit = "5643dc570baf158b65d0bf7342afd6e15ab305fc"
-profiles = ["s20p-mt76", "jdcloud-re-cs-06", "s20p-mtk", "x86-64", "7dr7299-mt76"]
-mode = "honk"
-
-# 应用过滤
-[oaf]
-repository = "https://github.com/destan19/OpenAppFilter.git"
-branch = "master"
-profiles = ["x86-64", "7dr7299-mt76"]
-mode = "whole"
-
-# UPnP 守护进程：必须与 viking 的 luci-app-upnp 配套。该界面写死
-# LUCI_EXTRA_DEPENDS:=miniupnpd (>=20261027-r7)，而 feeds 里的 recipe 用 2.3.x
-# 版本号，数值上远小于日期形式，opkg 依赖永远不满足；viking 的 recipe 是 20261101-r1。
-[miniupnpd]
-repository = "https://github.com/VIKINGYFY/packages.git"
+repository = "https://github.com/kenzok8/openwrt-honk.git"
 branch = "main"
-profiles = ["7dr7299-mtk"]
+feature = "proxy"
 mode = "nested"
-directories = ["miniupnpd"]
+directories = ["honk", "luci-app-honk"]
 
-# 磁盘管理
-[mini-diskmanager]
-repository = "https://github.com/4IceG/luci-app-mini-diskmanager.git"
-branch = "main"
+# Linux 6.6 compatibility core for 7DR7299 MTK; other profiles use the stable core
+[honk.linux66]
 profiles = ["7dr7299-mtk"]
-mode = "nested"
-directories = ["luci-app-mini-diskmanager"]
-
-# 地理数据包（easytier / passwall 依赖，独立于 daed）
-[v2ray-geodata]
-repository = "https://github.com/kenzok8/small.git"
-branch = "master"
-profiles = ["7dr7299-mtk"]
-mode = "nested"
-directories = ["v2ray-geodata"]
+release = "linux66-2026.12.04.3"
+core_commit = "b03071fedcb8f4f2e02ca83cbb20dd908f84a0b1"
+arch = "aarch64"
+asset = "honk-core-b03071fedcb8f4f2e02ca83cbb20dd908f84a0b1-linux66-aarch64.tar.gz"
+sha256 = "db6fb471db28d9e10066e1c0296a3f9642b3cd91781888d7438e40068c33259e"

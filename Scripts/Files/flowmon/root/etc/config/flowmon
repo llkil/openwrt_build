@@ -1,3 +1,0 @@
-config settings 'settings'
-	option retention_days '30'
-	option max_mb '8'
